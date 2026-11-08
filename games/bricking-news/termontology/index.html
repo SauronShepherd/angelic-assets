@@ -38,6 +38,8 @@
     .pad button:nth-child(3) { grid-column:2; grid-row:2; }
     .pad button:nth-child(4) { grid-column:3; grid-row:2; }
     #action { display:block; width:100%; margin-top:8px; color:var(--yellow); font-weight:900; }
+    #music { display:block; width:100%; margin-top:7px; padding:8px; font:inherit; color:var(--teal); background:#1b2632; border:2px solid var(--teal); cursor:pointer; }
+    #music.on { color:var(--ink); background:var(--teal); box-shadow:4px 4px 0 #5c1650; }
     @media (max-width:820px) { .shell { grid-template-columns:1fr; } .subtitle { text-align:left; } .masthead { display:block; } }
   </style>
 </head>
@@ -57,6 +59,7 @@
         <button data-key="ArrowRight" aria-label="Move right">▶</button>
       </div>
       <button id="action">E / ENTER BUILDING OR INTERACT</button>
+      <button id="music" type="button" aria-pressed="false">♫ ENABLE OFFICE RADIO</button>
     </section>
     <aside class="panel">
       <div id="status">CAMPUS // NORTH QUAD</div>
@@ -65,7 +68,8 @@
       <ol id="missions"></ol>
       <h2>Controls</h2>
       <p class="controls"><kbd>WASD</kbd> / <kbd>ARROWS</kbd> move · <kbd>E</kbd> interact · <kbd>M</kbd> campus map · <kbd>R</kbd> reset mission progress.</p>
-      <p class="controls">The camera follows you. The full company map only appears when you call it up. No magic: just definitions, context, and a suspicious amount of office carpet.</p>
+      <p class="controls">The camera follows you. The full company map only appears when you call it up. Watch the Drift Goblins, stick with the crew, and check the vending machines for morale.</p>
+      <p class="controls">The radio is an original procedural retro beat. Browsers require a click before sound can start.</p>
     </aside>
   </div>
 </main>
@@ -78,6 +82,7 @@
   const messageEl = document.getElementById('message');
   const missionList = document.getElementById('missions');
   const actionButton = document.getElementById('action');
+  const musicButton = document.getElementById('music');
   const W = canvas.width, H = canvas.height;
   const palette = { ink:'#130d1b', night:'#1a1222', asphalt:'#241a2a', road:'#30243a', paper:'#f5e8c6', pink:'#f72585', teal:'#00e5c5', yellow:'#ffd166', white:'#fff4c2', muted:'#b9a7c7', blue:'#23304a' };
   const campus = { w:2600, h:1800 };
@@ -90,6 +95,10 @@
   let mapOpen = false;
   let toast = 'Welcome to Context Corp. The map is bigger than the screen, pana. Explore the campus, enter a building, and press E at glowing markers.';
   let toastTimer = 0;
+  let frame = 0;
+  let audioContext = null;
+  let audioTimer = null;
+  let musicOn = false;
 
   const buildings = [
     { id:'finance', name:'FINANCE HQ', dept:'Certified numbers', x:130, y:150, w:650, h:390, color:'#6a314f' },
@@ -98,6 +107,33 @@
     { id:'data', name:'DATA GARAGE', dept:'Grain & fanout', x:150, y:820, w:720, h:420, color:'#3d5a54' },
     { id:'ai', name:'AI LABS', dept:'Agents & OntoRank', x:1030, y:820, w:700, h:420, color:'#393b72' },
     { id:'exec', name:'EXECUTIVE TOWER', dept:'The verdict', x:1900, y:760, w:560, h:700, color:'#714e34' }
+  ];
+  const campusDecor = [
+    { kind:'plant', x:860, y:270 }, { kind:'plant', x:1740, y:700 }, { kind:'plant', x:1840, y:1480 },
+    { kind:'vending', x:900, y:650 }, { kind:'vending', x:1780, y:640 }, { kind:'vending', x:1760, y:1430 },
+    { kind:'bench', x:850, y:1270 }, { kind:'bench', x:910, y:1270 }, { kind:'bench', x:1780, y:1260 },
+    { kind:'fountain', x:1310, y:650 }, { kind:'sign', x:860, y:760, label:'WELCOME TO CONTEXT CORP' },
+    { kind:'car', x:540, y:700, color:'#f72585' }, { kind:'car', x:2140, y:650, color:'#00e5c5' }
+  ];
+  const interiorDecor = [
+    { kind:'plant', x:120, y:180 }, { kind:'plant', x:1450, y:180 }, { kind:'vending', x:1450, y:610 },
+    { kind:'filing', x:620, y:650 }, { kind:'filing', x:1330, y:650 }, { kind:'coffee', x:580, y:850 }
+  ];
+  const campusActors = [
+    { kind:'ally', role:'DATA STEWARD', x:900, y:700, baseX:900, baseY:700, color:'#00e5c5', phase:0.2 },
+    { kind:'ally', role:'BI ANALYST', x:1660, y:660, baseX:1660, baseY:660, color:'#ffd166', phase:1.7 },
+    { kind:'ally', role:'AGENT WRANGLER', x:1760, y:1510, baseX:1760, baseY:1510, color:'#f39bd1', phase:3.2 },
+    { kind:'enemy', role:'DRIFT GOBLIN', x:820, y:690, baseX:820, baseY:690, color:'#ff5a7d', phase:0.8, cooldown:0 },
+    { kind:'enemy', role:'FANOUT GOBLIN', x:1810, y:690, baseX:1810, baseY:690, color:'#ff8b5c', phase:2.4, cooldown:0 },
+    { kind:'enemy', role:'SEMANTIC DRIFT', x:1540, y:1500, baseX:1540, baseY:1500, color:'#c06cff', phase:4.1, cooldown:0 },
+    { kind:'cart', role:'COFFEE CART', x:620, y:670, baseX:620, baseY:670, color:'#ffd166', phase:1.2, vx:0.9 }
+  ];
+  const interiorActors = [
+    { kind:'ally', role:'OFFICE PAL', x:430, y:700, baseX:430, baseY:700, color:'#00e5c5', phase:0.4 },
+    { kind:'ally', role:'MODEL CITIZEN', x:1110, y:680, baseX:1110, baseY:680, color:'#ffd166', phase:2.1 },
+    { kind:'enemy', role:'JOIN GOBLIN', x:1240, y:500, baseX:1240, baseY:500, color:'#ff5a7d', phase:1.1, cooldown:0 },
+    { kind:'enemy', role:'QUERY GREMLIN', x:380, y:500, baseX:380, baseY:500, color:'#c06cff', phase:3.5, cooldown:0 },
+    { kind:'cart', role:'SNACK TROLLEY', x:850, y:510, baseX:850, baseY:510, color:'#f72585', phase:1.9, vx:0.7 }
   ];
   const missions = [
     { id:'twins', building:'finance', title:'The Revenue Twins', steps:[
@@ -166,7 +202,50 @@
     else say('OBJECTIVE CLEAR: '+step.label+' — '+step.text);
     renderMissions();
   }
-  function reset() { missions.forEach(m => { missionState[m.id].progress=0; missionState[m.id].done=false; }); mode='campus'; currentBuilding=null; mapOpen=false; player.x=1380; player.y=1330; say('Progress reset. The context heist starts again.'); renderMissions(); }
+  function reset() { missions.forEach(m => { missionState[m.id].progress=0; missionState[m.id].done=false; });campusActors.concat(interiorActors).forEach(a=>{a.x=a.baseX;a.y=a.baseY;});mode='campus';currentBuilding=null;mapOpen=false;player.x=1380;player.y=1330;say('Progress reset. The context heist starts again.');renderMissions(); }
+
+  function updateActors() {
+    frame++;
+    const actors=mode==='campus'?campusActors:interiorActors;
+    actors.forEach(a=>{
+      a.bob=(a.bob||0)+0.12;
+      if(a.cooldown>0)a.cooldown--;
+      if(a.kind==='cart'){
+        a.x+=a.vx;
+        if(a.x<180||a.x>(mode==='campus'?campus.w-180:interior.w-180))a.vx*=-1;
+        return;
+      }
+      const d=dist(a,player), base={x:a.baseX+Math.cos(frame/72+a.phase)*34,y:a.baseY+Math.sin(frame/58+a.phase)*22};
+      if(a.kind==='enemy'&&d<270){a.x+=(player.x-a.x)/Math.max(d,1)*0.82;a.y+=(player.y-a.y)/Math.max(d,1)*0.82;}
+      else if(a.kind==='ally'&&d<340&&d>78){a.x+=(player.x-a.x)/Math.max(d,1)*0.42;a.y+=(player.y-a.y)/Math.max(d,1)*0.42;}
+      else {a.x+=(base.x-a.x)*0.018;a.y+=(base.y-a.y)*0.018;}
+      const limit=mode==='campus'?campus:interior;a.x=clamp(a.x,42,limit.w-42);a.y=clamp(a.y,42,limit.h-42);
+      if(a.kind==='enemy'&&d<34&&a.cooldown===0){a.cooldown=130;const dx=player.x-a.x,dy=player.y-a.y,len=Math.max(Math.hypot(dx,dy),1);player.x=clamp(player.x+dx/len*48,36,limit.w-36);player.y=clamp(player.y+dy/len*48,36,limit.h-36);say('SEMANTIC DRIFT! A '+a.role+' scrambled your route. Keep moving, pana.');}
+    });
+  }
+  function drawProp(d,x,y) {
+    ctx.save();ctx.translate(x,y);ctx.fillStyle='#0b0710';ctx.fillRect(-20,18,40,8);
+    if(d.kind==='plant'){ctx.fillStyle='#713f53';ctx.fillRect(-10,4,20,18);ctx.fillStyle='#00e5c5';ctx.fillRect(-18,-12,10,20);ctx.fillRect(8,-18,10,24);ctx.fillStyle='#8effe8';ctx.fillRect(-3,-22,8,18);}
+    if(d.kind==='vending'){box(-18,-30,36,58,'#17101f',palette.teal,2);ctx.fillStyle='#00e5c544';ctx.fillRect(-11,-22,22,14);ctx.fillStyle=palette.yellow;ctx.fillRect(-12,1,7,8);ctx.fillStyle=palette.pink;ctx.fillRect(-2,1,7,8);ctx.fillStyle=palette.teal;ctx.fillRect(8,1,5,8);}
+    if(d.kind==='bench'){ctx.fillStyle='#9c5c70';ctx.fillRect(-25,-5,50,9);ctx.fillRect(-20,5,40,7);ctx.fillStyle='#f5e8c6';ctx.fillRect(-18,12,5,9);ctx.fillRect(14,12,5,9);}
+    if(d.kind==='fountain'){ctx.strokeStyle=palette.teal;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,8,24,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#00e5c544';ctx.fillRect(-18,3,36,10);ctx.fillStyle=palette.white;ctx.fillRect(-2,-24,4,28);}
+    if(d.kind==='sign'){box(-92,-18,184,36,'#25152f',palette.yellow,2);text(d.label,0,0,9,palette.yellow,'center');}
+    if(d.kind==='car'){box(-31,-15,62,30,d.color,palette.paper,2);ctx.fillStyle='#191225';ctx.fillRect(-18,-10,36,10);ctx.fillStyle='#09070c';ctx.beginPath();ctx.arc(-20,17,6,0,Math.PI*2);ctx.arc(20,17,6,0,Math.PI*2);ctx.fill();}
+    if(d.kind==='filing'){box(-18,-28,36,56,'#4c3561',palette.paper,2);for(let i=-18;i<20;i+=12){ctx.fillStyle=palette.teal;ctx.fillRect(-10,i,20,3);}}
+    if(d.kind==='coffee'){ctx.fillStyle='#f5e8c6';ctx.fillRect(-17,-16,27,24);ctx.fillStyle='#7c4a54';ctx.fillRect(-11,-11,16,15);ctx.strokeStyle=palette.paper;ctx.strokeRect(10,-10,9,12);ctx.fillStyle='#ffffff66';ctx.fillRect(-5,-28,3,10);ctx.fillRect(4,-27,3,9);}
+    ctx.restore();
+  }
+  function drawDecor(list) { list.forEach(d=>{const p=worldToScreen(d.x,d.y);if(p.x>-120&&p.x<W+120&&p.y>-80&&p.y<H+80)drawProp(d,p.x,p.y);}); }
+  function drawActor(a) {
+    const p=worldToScreen(a.x,a.y),bob=Math.sin(a.bob||0)*2;if(p.x<-50||p.x>W+50||p.y<-50||p.y>H+50)return;
+    ctx.save();ctx.translate(p.x,p.y+bob);ctx.fillStyle='#09070c';ctx.fillRect(-14,10,28,8);
+    if(a.kind==='cart'){box(-27,-20,54,30,'#321d3f',a.color,2);ctx.fillStyle=a.color;ctx.fillRect(-18,-13,12,8);ctx.fillStyle=palette.paper;ctx.fillRect(-2,-13,18,8);ctx.fillStyle='#09070c';ctx.beginPath();ctx.arc(-15,15,5,0,Math.PI*2);ctx.arc(15,15,5,0,Math.PI*2);ctx.fill();}
+    else if(a.kind==='enemy'){ctx.fillStyle=a.color;ctx.fillRect(-12,-12,24,24);ctx.fillStyle=palette.ink;ctx.beginPath();ctx.moveTo(-12,-12);ctx.lineTo(-7,-25);ctx.lineTo(-1,-12);ctx.moveTo(12,-12);ctx.lineTo(7,-25);ctx.lineTo(1,-12);ctx.fill();ctx.fillStyle=palette.yellow;ctx.fillRect(-7,-4,4,4);ctx.fillRect(4,-4,4,4);}
+    else {ctx.fillStyle=a.color;ctx.fillRect(-11,-9,22,22);ctx.fillStyle=palette.yellow;ctx.fillRect(-8,-21,16,12);ctx.fillStyle=palette.ink;ctx.fillRect(-6,-16,4,4);ctx.fillStyle=palette.paper;ctx.fillRect(9,-4,9,9);}
+    ctx.restore();
+    if(a.kind!=='cart')text(a.role,p.x,p.y-28,8,a.kind==='enemy'?a.color:a.color,'center');
+  }
+  function drawActors(list) { list.forEach(drawActor); }
 
   function text(value,x,y,size=14,color=palette.paper,align='left') { ctx.font='900 '+size+'px ui-monospace,monospace'; ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(value,x,y); }
   function box(x,y,w,h,fill=palette.night,stroke=palette.paper,lw=2) { ctx.fillStyle=fill; ctx.fillRect(x,y,w,h); if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);} }
@@ -175,25 +254,30 @@
   function drawCampus() {
     ctx.fillStyle=palette.night; ctx.fillRect(0,0,W,H); drawGrid(-camera.x,-camera.y,W,H,48,'#25182d');
     ctx.fillStyle=palette.road; for(let x=0;x<campus.w;x+=560){const p=worldToScreen(x,0);ctx.fillRect(p.x,0,70,H);} for(let y=0;y<campus.h;y+=520){const p=worldToScreen(0,y);ctx.fillRect(0,p.y,W,70);}
+    drawDecor(campusDecor);
     ctx.strokeStyle='#72547b'; ctx.setLineDash([12,12]); ctx.lineWidth=2; for(let x=35;x<campus.w;x+=560){const p=worldToScreen(x,0);ctx.beginPath();ctx.moveTo(p.x,0);ctx.lineTo(p.x,H);ctx.stroke();} for(let y=35;y<campus.h;y+=520){const p=worldToScreen(0,y);ctx.beginPath();ctx.moveTo(0,p.y);ctx.lineTo(W,p.y);ctx.stroke();} ctx.setLineDash([]);
-    buildings.forEach(drawBuilding); const dp=worldToScreen(player.x,player.y); drawAgent(dp.x,dp.y,player.dir);
+    buildings.forEach(drawBuilding); drawActors(campusActors); const dp=worldToScreen(player.x,player.y); drawAgent(dp.x,dp.y,player.dir);
     const b=nearbyBuilding(); if(b){const d=buildingDoor(b),p=worldToScreen(d.x,d.y);box(p.x-112,p.y-54,224,35,'#25152f',palette.yellow,2);text('E  ENTER '+b.name,p.x,p.y-36,12,palette.yellow,'center');}
     box(16,16,270,38,'#1d1228',palette.paper,2);text('CORPORATE CAMPUS // CAMERA ACTIVE',28,35,12,palette.teal);box(W-214,16,198,38,'#1d1228',palette.paper,2);text('M  FULL MAP',W-115,35,12,palette.yellow,'center');
   }
   function drawBuilding(b) {
     const p=worldToScreen(b.x,b.y),d=worldToScreen(b.x+b.w/2,b.y+b.h+30); if(p.x+b.w<0||p.x>W||p.y+b.h<0||p.y>H)return; ctx.fillStyle='#0d0911';ctx.fillRect(p.x+12,p.y+14,b.w,b.h);box(p.x,p.y,b.w,b.h,b.color,'#e9c9df',3);ctx.fillStyle='#ffffff12';for(let x=26;x<b.w-20;x+=62)ctx.fillRect(p.x+x,p.y+76,34,4);ctx.fillStyle='#ffffff12';for(let y=116;y<b.h-24;y+=52)ctx.fillRect(p.x+26,p.y+y,b.w-52,2);box(p.x+18,p.y+18,Math.min(b.w-36,270),42,'#1b1023',palette.yellow,2);text(b.name,p.x+32,p.y+39,15,palette.yellow);text(b.dept,p.x+22,p.y+b.h-24,11,palette.paper);ctx.fillStyle=palette.teal;ctx.fillRect(d.x-24,d.y-8,48,16);ctx.strokeStyle=palette.paper;ctx.strokeRect(d.x-24,d.y-8,48,16);const m=missionForBuilding(b.id),st=m&&missionState[m.id];if(m&&st&&!st.done){const lock=!missionReady(m),q=worldToScreen(b.x+b.w-34,b.y+32);ctx.beginPath();ctx.arc(q.x,q.y,12+Math.sin(Date.now()/160)*3,0,Math.PI*2);ctx.fillStyle=lock?'#72547b':palette.yellow;ctx.fill();text(lock?'×':'!',q.x,q.y,14,palette.ink,'center');}}
   function drawInterior() {
-    ctx.fillStyle='#1a1222';ctx.fillRect(0,0,W,H);drawGrid(-camera.x,-camera.y,W,H,42,'#26192f');const rooms=[{x:80,y:100,w:520,h:360,name:'FRONT OFFICE'},{x:680,y:100,w:840,h:360,name:'WAR ROOM'},{x:80,y:560,w:1440,h:360,name:'OPERATIONS FLOOR'}];rooms.forEach((r,i)=>{const p=worldToScreen(r.x,r.y);box(p.x,p.y,r.w,r.h,['#332036','#263044','#202f39'][i],['#b25b8a','#4d85a1','#4eaa99'][i],3);text(r.name,p.x+20,p.y+28,13,palette.yellow);drawDesks(r);});const m=missionForBuilding(currentBuilding.id),step=activeStep(m);if(step){const p=worldToScreen(step.x,step.y);ctx.beginPath();ctx.arc(p.x,p.y,18+Math.sin(Date.now()/150)*4,0,Math.PI*2);ctx.fillStyle=palette.yellow;ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.ink;ctx.fill();box(p.x-120,p.y-52,240,30,'#21132d',palette.yellow,2);text(step.label,p.x,p.y-36,11,palette.white,'center');}const pp=worldToScreen(player.x,player.y);drawAgent(pp.x,pp.y,player.dir);box(16,16,330,38,'#1d1228',palette.paper,2);text(currentBuilding.name+' // INTERIOR',28,35,12,palette.teal);box(W-246,16,230,38,'#1d1228',palette.paper,2);text('E  EXIT  ·  M  MAP',W-131,35,12,palette.yellow,'center');box(W/2-130,H-64,260,36,'#21132d',palette.teal,2);text('EXIT TO CAMPUS',W/2,H-46,12,palette.teal,'center');}
+    ctx.fillStyle='#1a1222';ctx.fillRect(0,0,W,H);drawGrid(-camera.x,-camera.y,W,H,42,'#26192f');const rooms=[{x:80,y:100,w:520,h:360,name:'FRONT OFFICE'},{x:680,y:100,w:840,h:360,name:'WAR ROOM'},{x:80,y:560,w:1440,h:360,name:'OPERATIONS FLOOR'}];rooms.forEach((r,i)=>{const p=worldToScreen(r.x,r.y);box(p.x,p.y,r.w,r.h,['#332036','#263044','#202f39'][i],['#b25b8a','#4d85a1','#4eaa99'][i],3);text(r.name,p.x+20,p.y+28,13,palette.yellow);drawDesks(r);});drawDecor(interiorDecor);drawActors(interiorActors);const m=missionForBuilding(currentBuilding.id),step=activeStep(m);if(step){const p=worldToScreen(step.x,step.y);ctx.beginPath();ctx.arc(p.x,p.y,18+Math.sin(Date.now()/150)*4,0,Math.PI*2);ctx.fillStyle=palette.yellow;ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.ink;ctx.fill();box(p.x-120,p.y-52,240,30,'#21132d',palette.yellow,2);text(step.label,p.x,p.y-36,11,palette.white,'center');}const pp=worldToScreen(player.x,player.y);drawAgent(pp.x,pp.y,player.dir);box(16,16,330,38,'#1d1228',palette.paper,2);text(currentBuilding.name+' // INTERIOR',28,35,12,palette.teal);box(W-246,16,230,38,'#1d1228',palette.paper,2);text('E  EXIT  ·  M  MAP',W-131,35,12,palette.yellow,'center');box(W/2-130,H-64,260,36,'#21132d',palette.teal,2);text('EXIT TO CAMPUS',W/2,H-46,12,palette.teal,'center');}
   function drawDesks(r) { for(let x=r.x+70;x<r.x+r.w-45;x+=170){for(let y=r.y+90;y<r.y+r.h-25;y+=104){const p=worldToScreen(x,y);box(p.x,p.y,84,42,'#17101f','#745375',2);ctx.fillStyle='#00e5c522';ctx.fillRect(p.x+12,p.y+8,20,12);ctx.fillStyle='#f7258566';ctx.fillRect(p.x+40,p.y+8,28,12);}} }
   function drawAgent(x,y,dir) { ctx.save();ctx.translate(x,y);ctx.fillStyle='#09070c';ctx.fillRect(-13,7,26,15);ctx.fillStyle=palette.pink;ctx.fillRect(-11,-6,22,20);ctx.fillStyle=palette.yellow;ctx.fillRect(-8,-17,16,13);ctx.fillStyle=palette.ink;ctx.fillRect(dir==='left'?-7:dir==='right'?3:-3,-12,4,4);ctx.fillStyle=palette.teal;ctx.fillRect(-14,2,6,11);ctx.fillRect(8,2,6,11);ctx.restore(); }
-  function drawMapOverlay() { ctx.fillStyle='#0e0915e8';ctx.fillRect(0,0,W,H);box(42,34,W-84,H-68,'#1b1128',palette.paper,3);text('CAMPUS MAP // CALL SIGN: CONTEXT CORP',W/2,66,17,palette.yellow,'center');const mx=92,my=102,mw=W-184,mh=H-180,sx=mw/campus.w,sy=mh/campus.h;box(mx,my,mw,mh,'#171020','#76516f',2);buildings.forEach(b=>{const x=mx+b.x*sx,y=my+b.y*sy,w=b.w*sx,h=b.h*sy;box(x,y,w,h,b.color,palette.paper,2);text(b.name,x+w/2,y+h/2,10,palette.white,'center');});const px=mx+player.x*sx,py=my+player.y*sy;ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fillStyle=palette.teal;ctx.fill();text('M to close · E to interact when near a door',W/2,H-70,12,palette.teal,'center');}
+  function drawMapOverlay() { ctx.fillStyle='#0e0915e8';ctx.fillRect(0,0,W,H);box(42,34,W-84,H-68,'#1b1128',palette.paper,3);text('CAMPUS MAP // CALL SIGN: CONTEXT CORP',W/2,66,17,palette.yellow,'center');const mx=92,my=102,mw=W-184,mh=H-180,sx=mw/campus.w,sy=mh/campus.h;box(mx,my,mw,mh,'#171020','#76516f',2);buildings.forEach(b=>{const x=mx+b.x*sx,y=my+b.y*sy,w=b.w*sx,h=b.h*sy;box(x,y,w,h,b.color,palette.paper,2);text(b.name,x+w/2,y+h/2,10,palette.white,'center');});const mapPlayer=mode==='campus'?player:buildingDoor(currentBuilding),px=mx+mapPlayer.x*sx,py=my+mapPlayer.y*sy;ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fillStyle=palette.teal;ctx.fill();text(mode==='campus'?'M to close · E to interact when near a door':'M to close · currently inside '+currentBuilding.name,W/2,H-70,12,palette.teal,'center');}
+  function playTone(freq,start,duration,type='square',volume=0.025) { const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,start);gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(volume,start+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start(start);osc.stop(start+duration+0.03); }
+  function playNoise(start,duration=0.06,volume=0.018) { const size=Math.floor(audioContext.sampleRate*duration),buffer=audioContext.createBuffer(1,size,audioContext.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<size;i++)data[i]=(Math.random()*2-1)*(1-i/size);const source=audioContext.createBufferSource(),gain=audioContext.createGain();source.buffer=buffer;gain.gain.setValueAtTime(volume,start);gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);source.connect(gain);gain.connect(audioContext.destination);source.start(start); }
+  function scheduleBeat() { if(!musicOn||!audioContext)return;const step=60/106/4,start=audioContext.currentTime+0.05,melody=[146.83,0,174.61,0,220,0,174.61,0,130.81,0,164.81,0,196,0,164.81,0];melody.forEach((note,i)=>{const t=start+i*step;if(note)playTone(note,t,step*0.8,'square',0.018);if(i%4===0)playTone(92,t,0.12,'sine',0.07);if(i%4===2)playNoise(t,0.07,0.025);if(i%2===1)playNoise(t,0.025,0.007);});audioTimer=setTimeout(scheduleBeat,step*16*1000-80); }
+  async function toggleMusic() { if(!audioContext){const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor){say('This browser does not expose Web Audio. The office radio is on break.');return;}audioContext=new AudioCtor();}if(musicOn){musicOn=false;clearTimeout(audioTimer);audioTimer=null;if(audioContext.state==='running')await audioContext.suspend();musicButton.textContent='♫ ENABLE OFFICE RADIO';musicButton.classList.remove('on');musicButton.setAttribute('aria-pressed','false');return;}await audioContext.resume();musicOn=true;musicButton.textContent='♫ OFFICE RADIO: ON';musicButton.classList.add('on');musicButton.setAttribute('aria-pressed','true');scheduleBeat();say('Office radio online: original neon boom-bap, zero stolen lyrics.'); }
   function draw() { if(mode==='campus'){camera.x=clamp(player.x-W/2,0,campus.w-W);camera.y=clamp(player.y-H/2,0,campus.h-H);drawCampus();}else{camera.x=clamp(player.x-W/2,0,interior.w-W);camera.y=clamp(player.y-H/2,0,interior.h-H);drawInterior();}if(mapOpen)drawMapOverlay();if(toastTimer>0)toastTimer--;requestAnimationFrame(draw); }
   function renderMissions() { missionList.innerHTML=missions.map(m=>{const st=missionState[m.id],locked=!missionReady(m)&&!st.done,cls=st.done?'done':locked?'locked':(currentBuilding&&currentBuilding.id===m.building?'active':'');const icon=st.done?'✓':locked?'🔒':'○';return '<li class="'+cls+'"><strong>'+icon+' '+m.title+'</strong><br><span>'+buildings.find(b=>b.id===m.building).name+(st.done?' · CLEAR':locked?' · LOCKED':' · '+st.progress+'/'+m.steps.length)+'</span></li>';}).join('');statusEl.textContent=(mode==='campus'?'CAMPUS // NORTH QUAD':'INTERIOR // '+currentBuilding.name)+(mapOpen?' // MAP OPEN':''); }
-  function tick() { let dx=0,dy=0;if(keys.has('ArrowLeft')||keys.has('a')){dx-=player.speed;player.dir='left';}if(keys.has('ArrowRight')||keys.has('d')){dx+=player.speed;player.dir='right';}if(keys.has('ArrowUp')||keys.has('w')){dy-=player.speed;player.dir='up';}if(keys.has('ArrowDown')||keys.has('s')){dy+=player.speed;player.dir='down';}if(dx||dy)move(dx,dy);renderMissions();setTimeout(tick,16); }
-  window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(e.key)||['w','a','s','d','e','m','r'].includes(k))e.preventDefault();if(k==='e'||e.key==='Enter')interact();else if(k==='m')mapOpen=!mapOpen;else if(k==='r')reset();else keys.add(k);});
+  function tick() { let dx=0,dy=0;if(keys.has('ArrowLeft')||keys.has('a')){dx-=player.speed;player.dir='left';}if(keys.has('ArrowRight')||keys.has('d')){dx+=player.speed;player.dir='right';}if(keys.has('ArrowUp')||keys.has('w')){dy-=player.speed;player.dir='up';}if(keys.has('ArrowDown')||keys.has('s')){dy+=player.speed;player.dir='down';}if(dx||dy)move(dx,dy);updateActors();renderMissions();setTimeout(tick,16); }
+  window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(e.key)||['w','a','s','d','e','m','r','q'].includes(k))e.preventDefault();if(k==='e'||e.key==='Enter')interact();else if(k==='m')mapOpen=!mapOpen;else if(k==='r')reset();else if(k==='q')toggleMusic();else keys.add(k);});
   window.addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k);});
   document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=()=>keys.add(k),up=()=>keys.delete(k);btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);});
-  actionButton.addEventListener('click',interact); renderMissions(); tick(); draw();
+  actionButton.addEventListener('click',interact); musicButton.addEventListener('click',toggleMusic); renderMissions(); tick(); draw();
 })();
 </script>
 </body>
