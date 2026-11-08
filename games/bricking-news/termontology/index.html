@@ -9,177 +9,192 @@
     * { box-sizing:border-box; }
     html,body { margin:0; min-height:100%; background:#100b18; color:var(--paper); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
     body { display:flex; justify-content:center; padding:18px; }
-    main { width:min(1120px,100%); }
+    main { width:min(1160px,100%); }
     .masthead { display:flex; gap:14px; align-items:end; justify-content:space-between; margin:0 0 12px; }
     h1 { margin:0; color:var(--yellow); font-size:clamp(1.45rem,4vw,2.5rem); letter-spacing:-.08em; text-transform:uppercase; text-shadow:4px 4px 0 #5c1650; }
-    .subtitle { color:var(--teal); font-size:.78rem; text-transform:uppercase; max-width:520px; text-align:right; }
-    .shell { display:grid; grid-template-columns:minmax(0, 1fr) 280px; gap:12px; }
+    .subtitle { color:var(--teal); font-size:.78rem; text-transform:uppercase; max-width:560px; text-align:right; }
+    .shell { display:grid; grid-template-columns:minmax(0,1fr) 286px; gap:12px; }
     .screen,.panel { border:3px solid var(--paper); background:#21142c; box-shadow:8px 8px 0 #5c1650; }
     .screen { padding:10px; }
     canvas { display:block; width:100%; height:auto; background:#1a1222; image-rendering:pixelated; border:2px solid #7b4a77; }
     .panel { padding:14px; }
     .badge { display:inline-block; padding:4px 7px; background:var(--pink); color:#170b19; font-weight:900; border:2px solid var(--paper); transform:rotate(-2deg); }
     .panel h2 { color:var(--yellow); font-size:1rem; margin:14px 0 8px; text-transform:uppercase; }
-    .panel p { color:#f4dff1; font-size:.78rem; line-height:1.5; }
-    #message { min-height:76px; padding:9px; border:2px dashed var(--teal); color:#e9fff9; font-size:.77rem; line-height:1.45; }
+    .panel p { color:#f4dff1; font-size:.76rem; line-height:1.5; }
+    #status { color:var(--teal); font-size:.72rem; margin:12px 0 8px; text-transform:uppercase; }
+    #message { min-height:88px; padding:9px; border:2px dashed var(--teal); color:#e9fff9; font-size:.74rem; line-height:1.45; }
     #missions { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
-    #missions li { padding:7px 8px; border-left:4px solid #72547b; background:#2b1a36; color:#d6bfd7; font-size:.73rem; line-height:1.35; }
+    #missions li { padding:7px 8px; border-left:4px solid #72547b; background:#2b1a36; color:#d6bfd7; font-size:.7rem; line-height:1.35; }
     #missions li.active { border-left-color:var(--yellow); color:var(--paper); }
     #missions li.done { border-left-color:var(--teal); color:#8effe8; text-decoration:line-through; opacity:.8; }
-    .controls { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; max-width:190px; margin:9px auto 0; }
-    button { font:inherit; font-weight:900; border:2px solid var(--paper); background:#3d1d4e; color:var(--paper); padding:9px; cursor:pointer; }
-    button:hover,button:focus-visible { background:var(--pink); color:#170b19; outline:3px solid var(--teal); outline-offset:2px; }
-    .controls button:nth-child(1) { grid-column:2; }
-    .controls button:nth-child(4) { grid-column:1; }
-    .controls button:nth-child(5) { grid-column:2; }
-    .controls button:nth-child(6) { grid-column:3; }
-    .footer { color:#a88fae; font-size:.68rem; margin-top:13px; line-height:1.5; }
-    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-    @media (max-width:800px) { .shell { grid-template-columns:1fr; } .panel { box-shadow:6px 6px 0 #5c1650; } .subtitle { text-align:left; } .masthead { display:block; } }
-    @media (prefers-reduced-motion:reduce) { * { scroll-behavior:auto !important; } }
+    #missions li.locked { opacity:.48; }
+    .controls { color:#d8c6d7; font-size:.7rem; line-height:1.55; }
+    .controls kbd { color:var(--yellow); border:1px solid #967a96; padding:1px 4px; }
+    .pad { display:grid; grid-template-columns:repeat(3,46px); gap:5px; justify-content:center; margin:10px 0 3px; }
+    .pad button,#action { font:inherit; color:var(--paper); background:#301b3f; border:2px solid var(--paper); min-height:40px; cursor:pointer; }
+    .pad button:hover,#action:hover { background:#5c1650; color:var(--yellow); }
+    .pad button:nth-child(1) { grid-column:2; }
+    .pad button:nth-child(2) { grid-column:1; grid-row:2; }
+    .pad button:nth-child(3) { grid-column:2; grid-row:2; }
+    .pad button:nth-child(4) { grid-column:3; grid-row:2; }
+    #action { display:block; width:100%; margin-top:8px; color:var(--yellow); font-weight:900; }
+    @media (max-width:820px) { .shell { grid-template-columns:1fr; } .subtitle { text-align:left; } .masthead { display:block; } }
   </style>
 </head>
 <body>
-  <main>
-    <div class="masthead">
-      <div>
-        <span class="badge">MISSION FILE 001</span>
-        <h1>Termontology</h1>
+<main>
+  <div class="masthead">
+    <div><span class="badge">MISSION FILE 002</span><h1>TERMontology</h1></div>
+    <div class="subtitle">The context heist · a top-down office-campus adventure</div>
+  </div>
+  <div class="shell">
+    <section class="screen">
+      <canvas id="game" width="960" height="600" aria-label="Top-down corporate campus game. Explore buildings, enter departments and complete ontology missions."></canvas>
+      <div class="pad" aria-label="Touch controls">
+        <button data-key="ArrowUp" aria-label="Move up">▲</button>
+        <button data-key="ArrowLeft" aria-label="Move left">◀</button>
+        <button data-key="ArrowDown" aria-label="Move down">▼</button>
+        <button data-key="ArrowRight" aria-label="Move right">▶</button>
       </div>
-      <div class="subtitle">The Context Heist · an office tower top-down adventure</div>
-    </div>
-    <div class="shell">
-      <section class="screen" aria-label="Top-down office tower game">
-        <canvas id="game" width="960" height="560" aria-label="Top-down office tower map. Use arrow keys or WASD to move. Press E near a mission marker to complete it."></canvas>
-        <div class="controls" aria-label="Touch movement controls">
-          <button data-key="ArrowUp" aria-label="Move up">▲</button>
-          <button data-key="ArrowLeft" aria-label="Move left">◀</button>
-          <button data-key="ArrowDown" aria-label="Move down">▼</button>
-          <button data-key="ArrowRight" aria-label="Move right">▶</button>
-          <button id="action" aria-label="Complete nearby mission">E / CLAIM</button>
-        </div>
-      </section>
-      <aside class="panel">
-        <span class="badge">WANTED: SEMANTIC DRIFT</span>
-        <h2>Dispatch</h2>
-        <div id="message" role="status" aria-live="polite">Reach the blinking marker. Press <strong>E</strong> when you are close enough. No heroics near the fanout goblin.</div>
-        <h2>Mission board</h2>
-        <ol id="missions"></ol>
-        <h2>Controls</h2>
-        <p><strong>Move:</strong> Arrow keys or WASD<br><strong>Claim:</strong> E, Enter, or the button<br><strong>Objective:</strong> clear every floor and recover the canonical context.</p>
-        <p class="footer">All graphics are drawn in this file. No external libraries, accounts, or data were harmed in the making of this mini-game.</p>
-      </aside>
-    </div>
-  </main>
-  <script>
-    (() => {
-      const canvas = document.getElementById('game');
-      const ctx = canvas.getContext('2d');
-      const message = document.getElementById('message');
-      const missionList = document.getElementById('missions');
-      const TILE = 25, MAP_X = 20, MAP_Y = 40, COLS = 28, ROWS = 20;
-      const floors = [
-        { name:'FINANCE', color:'#e76f51' },
-        { name:'SALES', color:'#f4a261' },
-        { name:'BI WAR ROOM', color:'#2a9d8f' },
-        { name:'DATA PLATFORM', color:'#277da1' },
-        { name:'AI AGENTS', color:'#7b2cbf' }
-      ];
-      const missions = [
-        { id:'revenue', floor:0, x:22, y:1, title:'Recover Revenue', text:'Finance has two numbers. Pick up the certified definition before the CFO signs both.' },
-        { id:'domain', floor:1, x:7, y:5, title:'Tag the Domain', text:'Put the Sales assets in a business-aligned lane. Fewer alleys, fewer accidental joins.' },
-        { id:'fanout', floor:2, x:20, y:9, title:'Defeat Fanout', text:'A line-item goblin is photocopying header revenue. Verify the grain and break the join.' },
-        { id:'page', floor:3, x:7, y:13, title:'Write the Page', text:'Document the term, its synonyms, the owner, and the one thing it absolutely does not include.' },
-        { id:'rank', floor:4, x:21, y:17, title:'Tune OntoRank', text:'Bring relevance, authority, freshness, usage, and permissions to the control room.' }
-      ];
-      const player = { x:3.5, y:18.2, speed:.12, dir:'up' };
-      const keys = new Set();
-      let noticeTimer = 0;
-      let won = false;
+      <button id="action">E / ENTER BUILDING OR INTERACT</button>
+    </section>
+    <aside class="panel">
+      <div id="status">CAMPUS // NORTH QUAD</div>
+      <div id="message">Welcome to Context Corp. The map is bigger than the screen, pana. Explore the campus, enter a building, and press <strong>E</strong> at glowing markers.</div>
+      <h2>Mission board</h2>
+      <ol id="missions"></ol>
+      <h2>Controls</h2>
+      <p class="controls"><kbd>WASD</kbd> / <kbd>ARROWS</kbd> move · <kbd>E</kbd> interact · <kbd>M</kbd> campus map · <kbd>R</kbd> reset mission progress.</p>
+      <p class="controls">The camera follows you. The full company map only appears when you call it up. No magic: just definitions, context, and a suspicious amount of office carpet.</p>
+    </aside>
+  </div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const statusEl = document.getElementById('status');
+  const messageEl = document.getElementById('message');
+  const missionList = document.getElementById('missions');
+  const actionButton = document.getElementById('action');
+  const W = canvas.width, H = canvas.height;
+  const palette = { ink:'#130d1b', night:'#1a1222', asphalt:'#241a2a', road:'#30243a', paper:'#f5e8c6', pink:'#f72585', teal:'#00e5c5', yellow:'#ffd166', white:'#fff4c2', muted:'#b9a7c7', blue:'#23304a' };
+  const campus = { w:2600, h:1800 };
+  const interior = { w:1600, h:1100 };
+  const keys = new Set();
+  const camera = { x:0, y:0 };
+  let mode = 'campus';
+  let currentBuilding = null;
+  let returnPoint = { x:1380, y:1330 };
+  let mapOpen = false;
+  let toast = 'Welcome to Context Corp. The map is bigger than the screen, pana. Explore the campus, enter a building, and press E at glowing markers.';
+  let toastTimer = 0;
 
-      function setMessage(text) { message.innerHTML = text; }
-      function floorOf(y) { return Math.min(4, Math.max(0, Math.floor(y / 4))); }
-      function isWall(x, y) {
-        if (x < 0.6 || y < 0.6 || x > COLS - 0.6 || y > ROWS - 0.6) return true;
-        const row = Math.floor(y), col = Math.floor(x);
-        if ([4,8,12,16].includes(row) && !(col === 2 || col === 3)) return true;
-        if ([10,19].includes(col)) {
-          const inFloor = row % 4;
-          if (inFloor !== 1) return true;
-        }
-        return false;
-      }
-      function tryMove(dx, dy) {
-        const nx = player.x + dx, ny = player.y + dy;
-        if (!isWall(nx, player.y)) player.x = nx;
-        if (!isWall(player.x, ny)) player.y = ny;
-      }
-      function nearMission() {
-        return missions.find(m => !m.done && Math.hypot(player.x - (m.x + .5), player.y - (m.y + .5)) < 1.25);
-      }
-      function claim() {
-        const m = nearMission();
-        if (!m) { setMessage('No mission in reach. Move closer to the blinking marker, pana.'); return; }
-        m.done = true;
-        setMessage('<strong>MISSION CLEAR:</strong> ' + m.title + '. ' + m.text + ' Context recovered. Keep moving.');
-        noticeTimer = 220;
-        drawMissions();
-        if (missions.every(x => x.done)) {
-          won = true;
-          setMessage('<strong>HEIST COMPLETE:</strong> five floors cleared, one canonical context recovered, zero fake revenue definitions approved. The elevator is yours. ¡Dale!');
-        }
-      }
-      function drawMissions() {
-        missionList.innerHTML = missions.map(m => `<li class="${m.done ? 'done' : ''} ${nearMission() === m ? 'active' : ''}"><strong>${m.done ? '✓' : '○'} ${m.title}</strong><br><span>${floors[m.floor].name}</span></li>`).join('');
-      }
-      function rect(x,y,w,h,fill,stroke) { ctx.fillStyle=fill; ctx.fillRect(x,y,w,h); if(stroke){ctx.strokeStyle=stroke;ctx.strokeRect(x,y,w,h);} }
-      function text(t,x,y,size,fill,align='left') { ctx.font=`900 ${size}px ui-monospace,monospace`; ctx.fillStyle=fill; ctx.textAlign=align; ctx.fillText(t,x,y); }
-      function draw() {
-        rect(0,0,canvas.width,canvas.height,'#150e1d');
-        rect(0,0,canvas.width,28,'#f72585');
-        text('TERMontology // CONTEXT HEIST',18,19,14,'#180a18');
-        text(won ? 'STATUS: CLEAN GETAWAY' : 'STATUS: SEMANTIC DRIFT DETECTED',canvas.width-18,19,12,won?'#cafff5':'#fff0b0','right');
-        for(let f=0; f<5; f++) {
-          const top=MAP_Y+f*4*TILE;
-          rect(MAP_X,top,COLS*TILE,4*TILE,floors[f].color+'22','#5a3a67');
-          rect(MAP_X,top,COLS*TILE,4,floors[f].color);
-          text('F'+(5-f)+' · '+floors[f].name,MAP_X+8,top+17,11,'#170d1d');
-          for(let c=0;c<COLS;c+=2) rect(MAP_X+c*TILE,top+4,1,4*TILE-4,'#ffffff12');
-        }
-        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(isWall(c+.5,r+.5)) rect(MAP_X+c*TILE,MAP_Y+r*TILE,TILE,TILE,'#120c18','#3d2750');
-        rect(MAP_X+2*TILE,MAP_Y+TILE,2*TILE,3*TILE,'#0bfff020','#00e5c5');
-        text('LIFT',MAP_X+3*TILE,MAP_Y+2.4*TILE,9,'#bffff5','center');
-        missions.forEach(m => {
-          const px=MAP_X+(m.x+.5)*TILE, py=MAP_Y+(m.y+.5)*TILE;
-          const pulse = Math.sin(Date.now()/180)*2;
-          ctx.beginPath(); ctx.arc(px,py,8+pulse,0,Math.PI*2); ctx.fillStyle=m.done?'#00e5c5':'#ffd166'; ctx.fill();
-          ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fillStyle='#17101f'; ctx.fill();
-          text(m.done?'✓':'!',px,py-12,11,m.done?'#00e5c5':'#ffd166','center');
-        });
-        const px=MAP_X+player.x*TILE, py=MAP_Y+player.y*TILE;
-        ctx.save(); ctx.translate(px,py); ctx.rotate(player.dir==='left'?Math.PI:player.dir==='up'?-Math.PI/2:player.dir==='down'?Math.PI/2:0);
-        ctx.fillStyle='#f72585'; ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(-8,-8); ctx.lineTo(-5,0); ctx.lineTo(-8,8); ctx.closePath(); ctx.fill();
-        ctx.fillStyle='#ffd166'; ctx.fillRect(-4,-4,8,8); ctx.restore();
-        const m=nearMission(); if(m) { rect(748,68,194,86,'#26162f','#ffd166'); text('NEARBY MISSION',845,88,12,'#ffd166','center'); text(m.title,845,110,14,'#fff4c2','center'); text('Press E to claim',845,134,11,'#00e5c5','center'); }
-        if(noticeTimer>0) noticeTimer--;
-        drawMissions();
-        requestAnimationFrame(draw);
-      }
-      function loop() {
-        let dx=0,dy=0;
-        if(keys.has('ArrowLeft')||keys.has('a')) { dx-=player.speed; player.dir='left'; }
-        if(keys.has('ArrowRight')||keys.has('d')) { dx+=player.speed; player.dir='right'; }
-        if(keys.has('ArrowUp')||keys.has('w')) { dy-=player.speed; player.dir='up'; }
-        if(keys.has('ArrowDown')||keys.has('s')) { dy+=player.speed; player.dir='down'; }
-        if(dx||dy) tryMove(dx,dy);
-        setTimeout(loop,16);
-      }
-      window.addEventListener('keydown', e => { const k=e.key.length===1?e.key.toLowerCase():e.key; if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(e.key)||['w','a','s','d','e'].includes(k)) e.preventDefault(); if(k==='e'||e.key==='Enter') claim(); else keys.add(k); });
-      window.addEventListener('keyup', e => { const k=e.key.length===1?e.key.toLowerCase():e.key; keys.delete(k); });
-      document.querySelectorAll('[data-key]').forEach(btn => { const k=btn.dataset.key; const down=()=>keys.add(k), up=()=>keys.delete(k); btn.addEventListener('pointerdown',down); btn.addEventListener('pointerup',up); btn.addEventListener('pointerleave',up); });
-      document.getElementById('action').addEventListener('click',claim);
-      drawMissions(); loop(); draw();
-    })();
-  </script>
+  const buildings = [
+    { id:'finance', name:'FINANCE HQ', dept:'Certified numbers', x:130, y:150, w:650, h:390, color:'#6a314f' },
+    { id:'sales', name:'SALES WING', dept:'Aliases & domains', x:960, y:150, w:720, h:390, color:'#55406c' },
+    { id:'bi', name:'BI WAR ROOM', dept:'Dashboards & citations', x:1850, y:150, w:620, h:390, color:'#294f61' },
+    { id:'data', name:'DATA GARAGE', dept:'Grain & fanout', x:150, y:820, w:720, h:420, color:'#3d5a54' },
+    { id:'ai', name:'AI LABS', dept:'Agents & OntoRank', x:1030, y:820, w:700, h:420, color:'#393b72' },
+    { id:'exec', name:'EXECUTIVE TOWER', dept:'The verdict', x:1900, y:760, w:560, h:700, color:'#714e34' }
+  ];
+  const missions = [
+    { id:'twins', building:'finance', title:'The Revenue Twins', steps:[
+      { x:330, y:280, label:'Inspect the finance slip', text:'Two revenue numbers are fighting in the hallway. Read the certified metric definition.' },
+      { x:1120, y:310, label:'Interrogate the forecast', text:'The forecast has a different grain. Compare it with the governed metric before it starts a spreadsheet war.' },
+      { x:780, y:820, label:'Choose the canonical number', text:'Mission complete: the CFO gets one answer, with its definition attached.' }
+    ] },
+    { id:'aliases', building:'sales', title:'The Synonym Stash', steps:[
+      { x:300, y:300, label:'Recover the alias list', text:'Find the drawer labelled Bookings, Orders, and Deals. Same word? Maybe. Same meaning? Cuidado.' },
+      { x:1160, y:290, label:'Tag the sales domain', text:'Place the aliases in the Sales domain so Genie stops guessing from vibes.' },
+      { x:760, y:820, label:'Publish the glossary link', text:'Mission complete: one shared vocabulary, fewer sales calls ending in interpretive dance.' }
+    ] },
+    { id:'fanout', building:'data', title:'Fanout at the Join Workshop', steps:[
+      { x:300, y:300, label:'Find the join goblin', text:'The revenue table is multiplying rows. Locate the suspicious join and inspect its grain.' },
+      { x:1160, y:320, label:'Pull the grain lever', text:'Make the relationship explicit. A clean model beats a heroic SQL exorcism.' },
+      { x:780, y:820, label:'Run the fanout check', text:'Mission complete: the metric is no longer double-counted. Dale.' }
+    ] },
+    { id:'dashboard', building:'bi', title:'Dashboard Bomb Squad', steps:[
+      { x:300, y:300, label:'Inspect the noisy dashboard', text:'The dashboard has twelve tiles and zero context. Find the metric that actually answers the question.' },
+      { x:1160, y:300, label:'Pin the certified asset', text:'Attach the approved Metric View and its citation to the answer.' },
+      { x:780, y:820, label:'Defuse the fan-out tile', text:'Mission complete: the board sees a number and the trail behind it.' }
+    ] },
+    { id:'context', building:'ai', title:'Rescue the Context Chips', steps:[
+      { x:300, y:300, label:'Recover the notebook clue', text:'An agent found a query but lost the business meaning. Recover the notebook context.' },
+      { x:1160, y:300, label:'Feed the connector', text:'Connect the governed asset, domain, and glossary term. Good context is the cheat code.' },
+      { x:780, y:820, label:'Tune the OntoRank signals', text:'Mission complete: relevance, authority, freshness, usage, and permissions line up.' }
+    ] },
+    { id:'boss', building:'exec', title:'Boss Fight: The Boardroom Verdict', requires:['twins','aliases','fanout','dashboard','context'], steps:[
+      { x:280, y:300, label:'Enter the boardroom', text:'The doors are open. Bring the canonical metric, not the loudest spreadsheet.' },
+      { x:1160, y:300, label:'Present the evidence chain', text:'Show the definition, domain, source asset, and citation behind the answer.' },
+      { x:780, y:820, label:'Deliver the governed verdict', text:'Heist complete: the business gets an answer it can inspect, trust, and reuse.' }
+    ] }
+  ];
+  const missionState = Object.fromEntries(missions.map(m => [m.id, { progress:0, done:false }]));
+  const player = { x:1380, y:1330, speed:4.4, dir:'up' };
+
+  function say(text, frames=360) { toast=text; toastTimer=frames; messageEl.textContent=text; }
+  function activeStep(m) { return m && missionState[m.id].done ? null : m && m.steps[missionState[m.id].progress]; }
+  function missionReady(m) { return !m.requires || m.requires.every(id => missionState[id].done); }
+  function missionForBuilding(id) { return missions.find(m => m.building === id); }
+  function dist(a,b) { return Math.hypot(a.x-b.x, a.y-b.y); }
+  function clamp(n,min,max) { return Math.max(min,Math.min(max,n)); }
+  function rectHit(x,y,r) { return x>r.x-16 && x<r.x+r.w+16 && y>r.y-16 && y<r.y+r.h+16; }
+  function buildingDoor(b) { return { x:b.x+b.w/2, y:b.y+b.h+30 }; }
+  function nearbyBuilding() { return buildings.find(b => dist(player, buildingDoor(b)) < 62); }
+  function campusBlocked(x,y) { return buildings.some(b => rectHit(x,y,b)); }
+  function move(dx,dy) {
+    if (mode === 'campus') { const nx=clamp(player.x+dx,26,campus.w-26), ny=clamp(player.y+dy,26,campus.h-26); if (!campusBlocked(nx,player.y)) player.x=nx; if (!campusBlocked(player.x,ny)) player.y=ny; }
+    else { player.x=clamp(player.x+dx,36,interior.w-36); player.y=clamp(player.y+dy,36,interior.h-36); }
+  }
+  function enterBuilding(b) {
+    const m=missionForBuilding(b.id); if (m && !missionReady(m)) { say('The Executive Tower is locked until the five departments agree on context. Finish the other jobs first, jefe.'); return; }
+    returnPoint={x:player.x,y:player.y}; currentBuilding=b; mode='interior'; player.x=interior.w/2; player.y=interior.h-92; say('Entered '+b.name+'. Find the glowing step markers and press E.');
+  }
+  function exitBuilding() { mode='campus'; player.x=returnPoint.x; player.y=returnPoint.y+42; say('Back on campus. The camera follows; the whole company does not fit in one screenshot.'); currentBuilding=null; }
+  function interact() {
+    if (mapOpen) { mapOpen=false; return; }
+    if (mode==='campus') { const b=nearbyBuilding(); if (b) enterBuilding(b); else say('No door nearby. Walk to a building entrance, pana.'); return; }
+    if (player.y>interior.h-170) { exitBuilding(); return; }
+    const m=missionForBuilding(currentBuilding.id); const st=missionState[m.id]; const step=activeStep(m);
+    if (!missionReady(m)) { say('This mission is still locked. Governance first, fireworks later.'); return; }
+    if (!step) { say('Mission already cleared. The office is suspiciously calm.'); return; }
+    const target={x:step.x,y:step.y}; if (dist(player,target)>105) { say('You are close, but not at the glowing objective. Move closer and press E.'); return; }
+    st.progress++;
+    if (st.progress>=m.steps.length) { st.done=true; say('MISSION CLEAR: '+m.title+' — '+step.text); }
+    else say('OBJECTIVE CLEAR: '+step.label+' — '+step.text);
+    renderMissions();
+  }
+  function reset() { missions.forEach(m => { missionState[m.id].progress=0; missionState[m.id].done=false; }); mode='campus'; currentBuilding=null; mapOpen=false; player.x=1380; player.y=1330; say('Progress reset. The context heist starts again.'); renderMissions(); }
+
+  function text(value,x,y,size=14,color=palette.paper,align='left') { ctx.font='900 '+size+'px ui-monospace,monospace'; ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.fillText(value,x,y); }
+  function box(x,y,w,h,fill=palette.night,stroke=palette.paper,lw=2) { ctx.fillStyle=fill; ctx.fillRect(x,y,w,h); if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);} }
+  function worldToScreen(x,y) { return {x:x-camera.x,y:y-camera.y}; }
+  function drawGrid(x0,y0,x1,y1,step,color) { ctx.strokeStyle=color; ctx.lineWidth=1; for(let x=Math.floor(x0/step)*step;x<x1;x+=step){ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y1);ctx.stroke();} for(let y=Math.floor(y0/step)*step;y<y1;y+=step){ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();} }
+  function drawCampus() {
+    ctx.fillStyle=palette.night; ctx.fillRect(0,0,W,H); drawGrid(-camera.x,-camera.y,W,H,48,'#25182d');
+    ctx.fillStyle=palette.road; for(let x=0;x<campus.w;x+=560){const p=worldToScreen(x,0);ctx.fillRect(p.x,0,70,H);} for(let y=0;y<campus.h;y+=520){const p=worldToScreen(0,y);ctx.fillRect(0,p.y,W,70);}
+    ctx.strokeStyle='#72547b'; ctx.setLineDash([12,12]); ctx.lineWidth=2; for(let x=35;x<campus.w;x+=560){const p=worldToScreen(x,0);ctx.beginPath();ctx.moveTo(p.x,0);ctx.lineTo(p.x,H);ctx.stroke();} for(let y=35;y<campus.h;y+=520){const p=worldToScreen(0,y);ctx.beginPath();ctx.moveTo(0,p.y);ctx.lineTo(W,p.y);ctx.stroke();} ctx.setLineDash([]);
+    buildings.forEach(drawBuilding); const dp=worldToScreen(player.x,player.y); drawAgent(dp.x,dp.y,player.dir);
+    const b=nearbyBuilding(); if(b){const d=buildingDoor(b),p=worldToScreen(d.x,d.y);box(p.x-112,p.y-54,224,35,'#25152f',palette.yellow,2);text('E  ENTER '+b.name,p.x,p.y-36,12,palette.yellow,'center');}
+    box(16,16,270,38,'#1d1228',palette.paper,2);text('CORPORATE CAMPUS // CAMERA ACTIVE',28,35,12,palette.teal);box(W-214,16,198,38,'#1d1228',palette.paper,2);text('M  FULL MAP',W-115,35,12,palette.yellow,'center');
+  }
+  function drawBuilding(b) {
+    const p=worldToScreen(b.x,b.y),d=worldToScreen(b.x+b.w/2,b.y+b.h+30); if(p.x+b.w<0||p.x>W||p.y+b.h<0||p.y>H)return; ctx.fillStyle='#0d0911';ctx.fillRect(p.x+12,p.y+14,b.w,b.h);box(p.x,p.y,b.w,b.h,b.color,'#e9c9df',3);ctx.fillStyle='#ffffff12';for(let x=26;x<b.w-20;x+=62)ctx.fillRect(p.x+x,p.y+76,34,4);ctx.fillStyle='#ffffff12';for(let y=116;y<b.h-24;y+=52)ctx.fillRect(p.x+26,p.y+y,b.w-52,2);box(p.x+18,p.y+18,Math.min(b.w-36,270),42,'#1b1023',palette.yellow,2);text(b.name,p.x+32,p.y+39,15,palette.yellow);text(b.dept,p.x+22,p.y+b.h-24,11,palette.paper);ctx.fillStyle=palette.teal;ctx.fillRect(d.x-24,d.y-8,48,16);ctx.strokeStyle=palette.paper;ctx.strokeRect(d.x-24,d.y-8,48,16);const m=missionForBuilding(b.id),st=m&&missionState[m.id];if(m&&st&&!st.done){const lock=!missionReady(m),q=worldToScreen(b.x+b.w-34,b.y+32);ctx.beginPath();ctx.arc(q.x,q.y,12+Math.sin(Date.now()/160)*3,0,Math.PI*2);ctx.fillStyle=lock?'#72547b':palette.yellow;ctx.fill();text(lock?'×':'!',q.x,q.y,14,palette.ink,'center');}}
+  function drawInterior() {
+    ctx.fillStyle='#1a1222';ctx.fillRect(0,0,W,H);drawGrid(-camera.x,-camera.y,W,H,42,'#26192f');const rooms=[{x:80,y:100,w:520,h:360,name:'FRONT OFFICE'},{x:680,y:100,w:840,h:360,name:'WAR ROOM'},{x:80,y:560,w:1440,h:360,name:'OPERATIONS FLOOR'}];rooms.forEach((r,i)=>{const p=worldToScreen(r.x,r.y);box(p.x,p.y,r.w,r.h,['#332036','#263044','#202f39'][i],['#b25b8a','#4d85a1','#4eaa99'][i],3);text(r.name,p.x+20,p.y+28,13,palette.yellow);drawDesks(r);});const m=missionForBuilding(currentBuilding.id),step=activeStep(m);if(step){const p=worldToScreen(step.x,step.y);ctx.beginPath();ctx.arc(p.x,p.y,18+Math.sin(Date.now()/150)*4,0,Math.PI*2);ctx.fillStyle=palette.yellow;ctx.fill();ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=palette.ink;ctx.fill();box(p.x-120,p.y-52,240,30,'#21132d',palette.yellow,2);text(step.label,p.x,p.y-36,11,palette.white,'center');}const pp=worldToScreen(player.x,player.y);drawAgent(pp.x,pp.y,player.dir);box(16,16,330,38,'#1d1228',palette.paper,2);text(currentBuilding.name+' // INTERIOR',28,35,12,palette.teal);box(W-246,16,230,38,'#1d1228',palette.paper,2);text('E  EXIT  ·  M  MAP',W-131,35,12,palette.yellow,'center');box(W/2-130,H-64,260,36,'#21132d',palette.teal,2);text('EXIT TO CAMPUS',W/2,H-46,12,palette.teal,'center');}
+  function drawDesks(r) { for(let x=r.x+70;x<r.x+r.w-45;x+=170){for(let y=r.y+90;y<r.y+r.h-25;y+=104){const p=worldToScreen(x,y);box(p.x,p.y,84,42,'#17101f','#745375',2);ctx.fillStyle='#00e5c522';ctx.fillRect(p.x+12,p.y+8,20,12);ctx.fillStyle='#f7258566';ctx.fillRect(p.x+40,p.y+8,28,12);}} }
+  function drawAgent(x,y,dir) { ctx.save();ctx.translate(x,y);ctx.fillStyle='#09070c';ctx.fillRect(-13,7,26,15);ctx.fillStyle=palette.pink;ctx.fillRect(-11,-6,22,20);ctx.fillStyle=palette.yellow;ctx.fillRect(-8,-17,16,13);ctx.fillStyle=palette.ink;ctx.fillRect(dir==='left'?-7:dir==='right'?3:-3,-12,4,4);ctx.fillStyle=palette.teal;ctx.fillRect(-14,2,6,11);ctx.fillRect(8,2,6,11);ctx.restore(); }
+  function drawMapOverlay() { ctx.fillStyle='#0e0915e8';ctx.fillRect(0,0,W,H);box(42,34,W-84,H-68,'#1b1128',palette.paper,3);text('CAMPUS MAP // CALL SIGN: CONTEXT CORP',W/2,66,17,palette.yellow,'center');const mx=92,my=102,mw=W-184,mh=H-180,sx=mw/campus.w,sy=mh/campus.h;box(mx,my,mw,mh,'#171020','#76516f',2);buildings.forEach(b=>{const x=mx+b.x*sx,y=my+b.y*sy,w=b.w*sx,h=b.h*sy;box(x,y,w,h,b.color,palette.paper,2);text(b.name,x+w/2,y+h/2,10,palette.white,'center');});const px=mx+player.x*sx,py=my+player.y*sy;ctx.beginPath();ctx.arc(px,py,8,0,Math.PI*2);ctx.fillStyle=palette.teal;ctx.fill();text('M to close · E to interact when near a door',W/2,H-70,12,palette.teal,'center');}
+  function draw() { if(mode==='campus'){camera.x=clamp(player.x-W/2,0,campus.w-W);camera.y=clamp(player.y-H/2,0,campus.h-H);drawCampus();}else{camera.x=clamp(player.x-W/2,0,interior.w-W);camera.y=clamp(player.y-H/2,0,interior.h-H);drawInterior();}if(mapOpen)drawMapOverlay();if(toastTimer>0)toastTimer--;requestAnimationFrame(draw); }
+  function renderMissions() { missionList.innerHTML=missions.map(m=>{const st=missionState[m.id],locked=!missionReady(m)&&!st.done,cls=st.done?'done':locked?'locked':(currentBuilding&&currentBuilding.id===m.building?'active':'');const icon=st.done?'✓':locked?'🔒':'○';return '<li class="'+cls+'"><strong>'+icon+' '+m.title+'</strong><br><span>'+buildings.find(b=>b.id===m.building).name+(st.done?' · CLEAR':locked?' · LOCKED':' · '+st.progress+'/'+m.steps.length)+'</span></li>';}).join('');statusEl.textContent=(mode==='campus'?'CAMPUS // NORTH QUAD':'INTERIOR // '+currentBuilding.name)+(mapOpen?' // MAP OPEN':''); }
+  function tick() { let dx=0,dy=0;if(keys.has('ArrowLeft')||keys.has('a')){dx-=player.speed;player.dir='left';}if(keys.has('ArrowRight')||keys.has('d')){dx+=player.speed;player.dir='right';}if(keys.has('ArrowUp')||keys.has('w')){dy-=player.speed;player.dir='up';}if(keys.has('ArrowDown')||keys.has('s')){dy+=player.speed;player.dir='down';}if(dx||dy)move(dx,dy);renderMissions();setTimeout(tick,16); }
+  window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Enter'].includes(e.key)||['w','a','s','d','e','m','r'].includes(k))e.preventDefault();if(k==='e'||e.key==='Enter')interact();else if(k==='m')mapOpen=!mapOpen;else if(k==='r')reset();else keys.add(k);});
+  window.addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k);});
+  document.querySelectorAll('[data-key]').forEach(btn=>{const k=btn.dataset.key;const down=()=>keys.add(k),up=()=>keys.delete(k);btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointerleave',up);});
+  actionButton.addEventListener('click',interact); renderMissions(); tick(); draw();
+})();
+</script>
 </body>
 </html>
