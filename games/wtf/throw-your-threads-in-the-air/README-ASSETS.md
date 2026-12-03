@@ -187,3 +187,10 @@ La capa de hotspots usa rectángulos definidos en hotspot-coordinates.json; el m
 
 ## 2026-10-28 — área gate-lock
 El área de interacción del candado es left:40, top:55, width:14, height:16; evitar valores mayores que 100 que expandan el hit-area fuera de la escena.
+
+## 2026-10-28 — fuente JSON editable y pruebas directas
+`assets/game-data.json` contiene las 20 salas, sus textos, lecciones Spark/PySpark, hotspots, áreas relativas y acciones. Las áreas usan porcentajes (`left`, `top`, `width`, `height`) sobre la imagen, nunca píxeles. El juego permite abrir una sala directamente con `?test-room=<id>` y el repositorio de artículos incluye `tools/threadvale-visual-test.mjs` para ejecutar capturas y smoke tests sin recorrer la campaña.
+
+## 2026-10-28 — nombres identificativos de imágenes
+
+Las rutas de imagen usadas por el juego tienen nombres descriptivos: retratos de personajes, props de cada hotspot, avatares de rol (`junior-data-engineer.webp`, `senior-data-engineer.webp`, `data-platform-architect.webp`) y decoración de la introducción (`intro-pumpkin-left.webp`, `intro-pumpkin-right.webp`). Los UUID originales se conservan únicamente como fuentes de compatibilidad; no son rutas del `game-data.json` editable.
