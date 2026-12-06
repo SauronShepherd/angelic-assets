@@ -68,7 +68,7 @@
       <ol id="missions"></ol>
       <h2>Controls</h2>
       <p class="controls"><kbd>WASD</kbd> / <kbd>ARROWS</kbd> move · <kbd>E</kbd> interact · <kbd>M</kbd> campus map · <kbd>R</kbd> reset mission progress.</p>
-      <p class="controls">The camera follows you. The full company map only appears when you call it up. Watch the Drift Goblins, stick with the crew, and check the vending machines for morale.</p>
+      <p class="controls">The camera follows you. The full company map only appears when you call it up. Watch the Drift Goblins and Pipeline Hydra, stick with the crew, check the vending machines for morale, and remember: the context bouncer is allowed to say NO.</p>
       <p class="controls">The radio is an original procedural retro beat. Browsers require a click before sound can start.</p>
     </aside>
   </div>
@@ -140,6 +140,7 @@
     { kind:'enemy', role:'DRIFT GOBLIN', x:820, y:690, baseX:820, baseY:690, color:'#ff5a7d', phase:0.8, cooldown:0 },
     { kind:'enemy', role:'FANOUT GOBLIN', x:1810, y:690, baseX:1810, baseY:690, color:'#ff8b5c', phase:2.4, cooldown:0 },
     { kind:'enemy', role:'SEMANTIC DRIFT', x:1540, y:1500, baseX:1540, baseY:1500, color:'#c06cff', phase:4.1, cooldown:0 },
+    { kind:'enemy', role:'PIPELINE HYDRA', x:2200, y:680, baseX:2200, baseY:680, color:'#ffcf56', phase:5.1, cooldown:0 },
     { kind:'cart', role:'COFFEE CART', x:620, y:670, baseX:620, baseY:670, color:'#ffd166', phase:1.2, vx:0.9 }
   ];
   const interiorActors = [
@@ -182,14 +183,16 @@
       { x:1160, y:300, label:'Pin the certified asset', text:'Attach the approved Metric View and its citation to the answer.' },
       { x:780, y:820, label:'Defuse the fan-out tile', text:'Mission complete: the board sees a number and the trail behind it.' }
     ] },
-    { id:'context', building:'ai', title:'Rescue the Context Chips', steps:[
+    { id:'context', building:'ai', title:'The Context Bouncer', steps:[
       { x:300, y:300, label:'Recover the notebook clue', text:'An agent found a query but lost the business meaning. Recover the notebook context.' },
       { x:1160, y:300, label:'Feed the connector', text:'Connect the governed asset, domain, and glossary term. Good context is the cheat code.' },
+      { x:780, y:520, label:'Ask the impossible question', text:'Ask for ROAS when there is no ad-spend source. A trustworthy agent says no. That is a feature, jefe.' },
       { x:780, y:820, label:'Tune the OntoRank signals', text:'Mission complete: relevance, authority, freshness, usage, and permissions line up.' }
     ] },
     { id:'boss', building:'exec', title:'Boss Fight: The Boardroom Verdict', requires:['twins','aliases','fanout','dashboard','context'], steps:[
       { x:280, y:300, label:'Enter the boardroom', text:'The doors are open. Bring the canonical metric, not the loudest spreadsheet.' },
       { x:1160, y:300, label:'Present the evidence chain', text:'Show the definition, domain, source asset, and citation behind the answer.' },
+      { x:280, y:820, label:'Cut the disposable pipeline', text:'Throw away the fixed choreography. Keep the semantic contract: terms, joins, metrics, lineage, authority, tests.' },
       { x:780, y:820, label:'Deliver the governed verdict', text:'Heist complete: the business gets an answer it can inspect, trust, and reuse.' }
     ] }
   ];
