@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Fraud Graph Arena comic viewer: one vignette per interaction.">
+  <title>FGA · The World Around the Case</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f4ead1; --muted:#a99b78; --panel:#12100c; --line:#624b27; --gold:#d99125; --cyan:#70cbd2; --red:#e07162; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; min-width:320px; margin:0; overflow:hidden; background:#030605; color:var(--ink); font:14px/1.45 "Segoe UI",system-ui,sans-serif; }
+    .shell { display:flex; width:min(1720px,100%); height:100vh; flex-direction:column; margin:auto; padding:18px; overflow:hidden; background:radial-gradient(circle at 50% 0,rgba(81,55,22,.35),transparent 42%),#070805; }
+    header { display:flex; align-items:end; gap:20px; border-bottom:1px solid var(--line); padding:8px 4px 17px; }
+    .eyebrow { color:var(--gold); font-size:.7rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:2px 0 4px; font:800 clamp(1.5rem,3vw,2.6rem)/1 Georgia,serif; }
+    header p { max-width:760px; margin:0; color:var(--muted); }
+    .badge { margin-left:auto; border:1px solid #79531f; padding:8px 12px; color:var(--gold); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+    .layout { display:grid; grid-template-columns:250px minmax(0,1fr); flex:1; gap:14px; min-height:0; margin-top:14px; }
+    .panel { min-width:0; border:1px solid var(--line); background:linear-gradient(145deg,rgba(38,31,20,.96),rgba(9,11,8,.98)); box-shadow:0 18px 50px rgba(0,0,0,.4); }
+    .catalog, .details { min-height:0; overflow:auto; padding:14px; }
+    .catalog h2, .details h2 { margin:0 0 10px; font:800 1.15rem Georgia,serif; }
+    .filter { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px; }
+    .filter a, .comic-item, .sequence-link { display:block; border:1px solid #664d27; background:#1b1710; color:var(--muted); padding:8px 9px; text-align:left; text-decoration:none; cursor:pointer; }
+    .filter a[aria-current="true"], .filter a:hover, .filter a:focus-visible, .comic-item[aria-current="true"], .comic-item:hover, .comic-item:focus-visible, .sequence-link[aria-current="true"], .sequence-link:hover, .sequence-link:focus-visible { border-color:var(--cyan); color:var(--ink); outline:2px solid rgba(112,203,210,.16); }
+    .comic-list { display:grid; gap:5px; max-height:none; overflow:auto; padding-right:3px; }
+    .comic-item { width:100%; }
+    .comic-item strong, .comic-item small { display:block; }
+    .comic-item strong { color:var(--ink); font-size:.82rem; }
+    .comic-item small { margin-top:2px; color:var(--muted); font-size:.68rem; }
+    .stage-panel { display:flex; min-height:0; height:100%; flex-direction:column; overflow:hidden; padding:14px; }
+    .stage-header { display:flex; align-items:center; gap:10px; padding:0 2px 11px; }
+    .stage-header h2 { flex:1; margin:0; color:var(--ink); font:800 1.25rem Georgia,serif; }
+    .stage-header span { color:var(--gold); font:700 .72rem ui-monospace,monospace; }
+    .stage { position:relative; display:grid; flex:1; min-height:0; place-items:center; overflow:hidden; border:1px solid #79531f; background:radial-gradient(circle at 50% 45%,rgba(95,64,23,.4),transparent 54%),#030605; cursor:pointer; }
+    .stage::before { position:absolute; inset:10px; z-index:2; border:1px solid rgba(217,145,37,.55); box-shadow:inset 0 0 45px rgba(0,0,0,.65); content:""; pointer-events:none; }
+    .sheet-window { position:relative; z-index:1; width:auto; height:min(90%,820px); aspect-ratio:1.38/1; overflow:hidden; border:8px solid #1b150c; box-shadow:0 16px 42px rgba(0,0,0,.7); background:#0b0a07; }
+    .sheet-art { display:block; width:200%; height:300%; max-width:none; object-fit:fill; transform:translate(calc(var(--column) * -50%), calc(var(--row) * -33.333333%)); transform-origin:top left; user-select:none; }
+    .sheet-art.is-vignette { width:100%; height:100%; max-width:100%; object-fit:contain; transform:none; }
+    .stage-copy { position:absolute; right:22px; bottom:17px; left:22px; z-index:3; display:flex; justify-content:space-between; gap:10px; color:#d5c293; font-size:.72rem; pointer-events:none; }
+    .stage-copy strong { color:var(--gold); }
+    .stage.is-skipped .sheet-window { opacity:.15; filter:grayscale(1); }
+    .stage-message { position:absolute; z-index:4; max-width:460px; border:1px solid var(--gold); background:rgba(7,8,6,.94); padding:24px; text-align:center; box-shadow:0 18px 40px rgba(0,0,0,.65); }
+    .stage-message h3 { margin:0 0 6px; color:var(--gold); font:800 1.5rem Georgia,serif; }
+    .stage-message p { margin:0 0 15px; color:var(--muted); }
+    .sequence-links { display:grid; gap:5px; margin:0 0 12px; }
+    .note { border-top:1px solid var(--line); margin-top:16px; padding-top:14px; color:var(--muted); font-size:.78rem; }
+    .instruction { border-left:3px solid var(--cyan); margin:16px 0 0; padding:9px 10px; background:rgba(112,203,210,.07); color:var(--ink); font-size:.8rem; }
+    @media (max-width:1100px) and (min-width:901px) { .shell { padding:10px; } header { gap:12px; padding:4px 2px 10px; } h1 { font-size:clamp(1.25rem,2.4vw,2rem); } header p { max-width:560px; font-size:.78rem; } .badge { padding:6px 9px; font-size:.62rem; } .layout { grid-template-columns:190px minmax(0,1fr); gap:8px; margin-top:8px; } .catalog { padding:10px; } .stage-panel { padding:9px; } .stage-header { padding-bottom:7px; } .stage-header h2 { font-size:1rem; } .stage-copy { right:12px; bottom:10px; left:12px; font-size:.62rem; } .sheet-window { height:min(86%,680px); } }
+    @media (max-width:900px) { html, body { overflow:auto; } .shell { display:block; height:auto; min-height:100vh; overflow:visible; } .layout { grid-template-columns:230px minmax(0,1fr); height:auto; } .stage-panel { min-height:70vh; height:auto; } }
+    @media (max-width:700px) { .shell { padding:9px; } header { display:block; } .badge { display:inline-block; margin-top:12px; } .layout { display:block; } .catalog { margin-bottom:10px; } .comic-list { max-height:210px; } .stage-panel { min-height:70vh; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">Fraud Graph Arena</div>
+        <h1>The World Around the Case</h1>
+        <p>A visual comic viewer for the authored opening and closure sequences. The image is the panel; the gesture is the page turn.</p>
+      </div>
+      <div class="badge">One input · one vignette</div>
+    </header>
+
+    <section class="layout" aria-label="Comic catalogue and viewer">
+      <aside class="panel catalog" aria-labelledby="catalog-title">
+        <h2 id="catalog-title">Comic catalogue</h2>
+        <div class="filter" id="path-filter" aria-label="Filter by path"></div>
+        <div class="sequence-links" id="sequence-links" aria-label="Select comic sequence"></div>
+        <div class="comic-list" id="comic-list"></div>
+      </aside>
+
+      <section class="panel stage-panel" aria-labelledby="viewer-title">
+        <div class="stage-header"><h2 id="viewer-title"></h2><span id="progress" aria-live="polite"></span></div>
+        <div class="stage" id="stage" tabindex="0" aria-label="Comic vignette. Click or press a key to continue.">
+          <div class="sheet-window"><img class="sheet-art" id="sheet-art" alt=""></div>
+          <div class="stage-copy"><span><strong id="sequence-kind"></strong> · <span id="case-code"></span></span><span>Click or press any key · ESC skips</span></div>
+          <div class="stage-message" id="stage-message" hidden><h3 id="message-title"></h3><p id="message-copy"></p><p class="note">Select another sequence or comic from the catalogue.</p></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const CASES = [
+      ["DETECTIVE_ACADEMY", "Academy", "ACADEMY_001", "The Missing 120", ["T0"]],
+      ["DETECTIVE_ACADEMY", "Academy", "ACADEMY_T01", "The 120 BSC Shortage", ["T1"]],
+      ["DETECTIVE_ACADEMY", "Academy", "ACADEMY_T02", "The Circular Collar", ["T2"]],
+      ["DETECTIVE_ACADEMY", "Academy", "ACADEMY_T03", "The Invoice That Should Not Exist", ["T3"]],
+      ["ADULT_DOG", "Adult", "BONE_LEDGER", "The Bone Ledger", ["A1"]],
+      ["ADULT_DOG", "Adult", "DOWNLINE", "Downline", ["A2"]],
+      ["ADULT_DOG", "Adult", "PHANTOM_VET", "Phantom Vet", ["A3"]],
+      ["ADULT_DOG", "Adult", "GOLDEN_HYDRANT", "Golden Hydrant", ["A4"]],
+      ["PUPPY", "Puppy", "MADDOG", "Maddogg Investment Kennel", ["P1"]],
+      ["PUPPY", "Puppy", "CEO_BARKED_TWICE", "CEO Barked Twice", ["P2"]],
+      ["PUPPY", "Puppy", "BISCUIT_RELIEF", "Biscuit Relief", ["P3"]],
+      ["SENIOR_DOG", "Senior", "CRYPTO_KENNEL_LONG_CON", "Crypto Kennel Long Con", ["S1"]],
+      ["SENIOR_DOG", "Senior", "LOVE_LEASHES_OFFSHORE", "Love Leashes Offshore", ["S2"]],
+      ["SENIOR_DOG", "Senior", "PANAMA_PAWPERS", "Panama Pawpers", ["S3"]]
+    ].map(([pathId, pathLabel, id, title, codes]) => ({ pathId, pathLabel, id, title, code: codes[0] }));
+
+    const state = { path: "ALL", caseIndex: 0, sequence: "OPENING", sheet: 0, frame: 0, skipped: false, completed: false };
+    const $ = (id) => document.getElementById(id);
+    const pathFilter = $("path-filter"), comicList = $("comic-list"), sequenceLinks = $("sequence-links");
+    const sheetArt = $("sheet-art"), stage = $("stage"), message = $("stage-message");
+    const visibleCases = () => state.path === "ALL" ? CASES : CASES.filter((item) => item.pathId === state.path);
+    const currentCase = () => visibleCases()[state.caseIndex] || visibleCases()[0];
+    sheetArt.addEventListener("load", () => {
+      const item = currentCase();
+      if (!item || TEXTLESS.has(item.id)) return;
+      const ratio = sheetArt.naturalWidth * 3 / (sheetArt.naturalHeight * 2);
+      if (Number.isFinite(ratio) && ratio > 0) sheetArt.parentElement.style.aspectRatio = `${ratio}`;
+    });
+    const TEXTLESS = new Set(["ACADEMY_T01", "ACADEMY_T02", "ACADEMY_T03", "BONE_LEDGER", "CEO_BARKED_TWICE", "MADDOG"]);
+    const framesFor = (item, sequence) => {
+      const kind = sequence === "OPENING" ? "OPEN" : "CLOSE";
+      if (!TEXTLESS.has(item.id)) return Array.from({ length: 6 }, (_, index) => `${item.code}_${kind}_1.png`);
+      const pages = item.code === "P1" ? 2 : 1;
+      return Array.from({ length: pages * 6 }, (_, index) => `${item.code}_${kind}_${item.id}_${String(Math.floor(index / 6) + 1).padStart(2, "0")}_${String(index % 6 + 1).padStart(2, "0")}.png`);
+    };
+    const sequenceLabel = () => state.sequence === "OPENING" ? "Opening" : `${state.sequence} closing`;
+    const totalFrames = () => framesFor(currentCase(), state.sequence).length;
+    function renderFilters() {
+      const paths = [["ALL", "All paths"], ["DETECTIVE_ACADEMY", "Academy"], ["ADULT_DOG", "Adult"], ["PUPPY", "Puppy"], ["SENIOR_DOG", "Senior"]];
+      pathFilter.innerHTML = paths.map(([id, label]) => `<a href="#${id}" data-path="${id}" aria-current="${state.path === id}">${label}</a>`).join("");
+      pathFilter.querySelectorAll("a").forEach((link) => link.addEventListener("click", (event) => { event.preventDefault(); state.path = link.dataset.path; state.caseIndex = 0; state.sequence = "OPENING"; reset(); render(); }));
+    }
+    function renderList() {
+      comicList.innerHTML = visibleCases().map((item, index) => `<a class="comic-item" href="#${item.id}" data-case-index="${index}" aria-current="${index === state.caseIndex}"><strong>${item.title}</strong><small>${item.pathLabel}</small></a>`).join("");
+      comicList.querySelectorAll("a").forEach((link) => link.addEventListener("click", (event) => { event.preventDefault(); state.caseIndex = Number(link.dataset.caseIndex); reset(); render(); }));
+    }
+    function renderSequenceOptions() {
+      sequenceLinks.innerHTML = ["OPENING", "EXCELLENT", "PARTIAL", "FAILED"].map((value) => `<a class="sequence-link" href="#${value}" data-sequence="${value}" aria-current="${value === state.sequence}">${value === "OPENING" ? "Opening" : value + " closing"}</a>`).join("");
+      sequenceLinks.querySelectorAll("a").forEach((link) => link.addEventListener("click", (event) => { event.preventDefault(); state.sequence = link.dataset.sequence; reset(); render(); }));
+    }
+    function render() {
+      const item = currentCase();
+      const frames = framesFor(item, state.sequence);
+      const frameIndex = state.sheet * 6 + state.frame;
+      const currentFrame = frames[frameIndex];
+      const total = totalFrames();
+      $("viewer-title").textContent = `${item.title} · ${sequenceLabel()}`;
+      $("progress").textContent = `Vignette ${state.sheet * 6 + state.frame + 1} of ${total}`;
+      $("sequence-kind").textContent = sequenceLabel(); $("case-code").textContent = item.title;
+      sheetArt.src = `assets/comics/${currentFrame}`; sheetArt.alt = `${item.title}, ${sequenceLabel()}, vignette ${frameIndex + 1}`;
+      sheetArt.classList.toggle("is-vignette", TEXTLESS.has(item.id));
+      sheetArt.style.setProperty("--column", String(state.frame % 2)); sheetArt.style.setProperty("--row", String(Math.floor(state.frame / 2)));
+      stage.classList.toggle("is-skipped", state.skipped); message.hidden = !(state.skipped || state.completed);
+      $("message-title").textContent = state.skipped ? "Comic skipped" : "Comic complete";
+      $("message-copy").textContent = state.skipped ? "The selected comic was skipped with Escape." : "You reached the last vignette of this comic.";
+      renderFilters(); renderList(); renderSequenceOptions();
+    }
+    function reset() { state.sheet = 0; state.frame = 0; state.skipped = false; state.completed = false; }
+    function advance() { if (state.skipped || state.completed) return; const last = state.sheet * 6 + state.frame === totalFrames() - 1; if (last) { state.completed = true; render(); return; } if (state.frame < 5) state.frame++; else { state.frame = 0; state.sheet++; } render(); }
+    function previous() { if (state.skipped) return; if (state.frame > 0) state.frame--; else if (state.sheet > 0) { state.sheet--; state.frame = 5; } render(); }
+    function skip() { state.skipped = true; render(); }
+    stage.addEventListener("click", advance);
+    window.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); skip(); return; } if (event.metaKey || event.ctrlKey || event.altKey || ["Shift", "Tab"].includes(event.key)) return; if (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "SUMMARY"].includes(document.activeElement?.tagName)) return; event.preventDefault(); advance(); });
+    render();
+  </script>
+</body>
+</html>
